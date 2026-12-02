@@ -569,41 +569,25 @@ GitLab's equivalent to GitHub ARC is **GitLab Runner with the Kubernetes executo
 2. Add the tag `kubernetes` and allow untagged jobs, then create the runner.
 3. Copy the runner authentication token (`glrt-...`). Treat it as a secret; do not commit it or share it.
 
-The `kubernetes` tag is used by the generated development pipeline. Allowing untagged jobs also lets the generated staging and production pipelines run.
+The generated development pipeline requires the `kubernetes` tag. The generated staging and production pipelines are untagged, so enable **Run untagged jobs** on the project runner if it should also run those pipelines.
 
-#### 2. Configure and install GitLab Runner in Kubernetes
+#### 2. Install GitLab Runner in Kubernetes
 
-Create a local Helm values file, for example `$HOME/gitlab-runner-values.yaml`, with the following content. Replace the token placeholder with the authentication token from GitLab, and keep this file out of Git:
-
-```bash
-gitlabUrl: https://gitlab.com
-runnerToken: "<RUNNER_AUTH_TOKEN>"
-
-rbac:
-  create: true
-
-runners:
-  tags: "kubernetes"
-  runUntagged: true
-  config: |
-    [[runners]]
-      [runners.kubernetes]
-        namespace = "{{ .Release.Namespace }}"
-        image = "python:3.10"
-```
-
-Install the official GitLab Runner Helm chart into the local cluster:
+From the platform repository root, run the installer while your Kubernetes cluster is running:
 
 ```bash
-helm repo add gitlab https://charts.gitlab.io
-helm repo update gitlab
-helm upgrade --install gitlab-runner gitlab/gitlab-runner \
-  --namespace gitlab-runner \
-  --create-namespace \
-  --values "$HOME/gitlab-runner-values.yaml"
+./scripts/install_gitlab_runner.sh
 ```
 
-The default image above is used when a job does not specify its own image. The generated pipelines specify Python images in their `.gitlab-ci.yml` files. The chart's Kubernetes executor creates a job pod for each job.
+When prompted, paste the runner authentication token (`glrt-...`) from GitLab. The token is entered without echo and stored in a Kubernetes Secret, not in a Helm values file or the repository. The installer uses the official GitLab Runner Helm chart (version `0.94.3` by default) and the Kubernetes executor. Runner tags and the untagged-job setting are controlled by the project runner settings in GitLab, so make sure the runner has the `kubernetes` tag and enable **Run untagged jobs** if it should also run staging and production pipelines.
+
+For self-managed GitLab, set `GITLAB_URL` before running the script:
+
+```bash
+GITLAB_URL="https://gitlab.example.com" ./scripts/install_gitlab_runner.sh
+```
+
+The script can also receive the token through `GITLAB_RUNNER_TOKEN`, but prompting is preferred to avoid exposing it in shell history. The chart version, namespace, release name, and Secret name can be changed with `GITLAB_RUNNER_CHART_VERSION`, `GITLAB_RUNNER_NAMESPACE`, `GITLAB_RUNNER_RELEASE`, and `GITLAB_RUNNER_SECRET`.
 
 Verify that the runner pod is ready:
 
@@ -697,7 +681,7 @@ If everything is in order, pushing a change to your working repository starts th
     - Check the logs in GitHub Actions / GitLab CI UI and Kubeflow UI for error messages
     - **GitHub with ARC:** Check that the ARC controller and runner pods are ready in the `arc-system` and `arc-runners` namespaces.
     - **Optional local GitHub runner:** Make sure the `./run.sh` process is running in the `actions-runner/` directory.
-    - **GitLab Kubernetes runner:** Check that the runner pod is ready in the `gitlab-runner` namespace; also check for job pods in that namespace.
+    - **GitLab Kubernetes runner:** Check that the runner pod is ready in the `gitlab-runner` namespace; also check for job pods in that namespace. If it is not installed yet, run `./scripts/install_gitlab_runner.sh` from the platform repository.
     - **Optional local GitLab runner:** Make sure the `gitlab-runner run` process is still running in your terminal.
 
 ### Possible problems

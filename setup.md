@@ -52,6 +52,21 @@ The `ARC in-cluster runner demo` workflow submits the development wine-quality p
 to Kubeflow and waits for the run to finish. A successful Actions job means the KFP run
 completed with `Succeeded`; the run is also visible in the Kubeflow Pipelines UI.
 
+## In-cluster GitLab Runner
+
+To install GitLab Runner with the Kubernetes executor after the platform cluster is
+running, create a project runner in GitLab with the `kubernetes` tag and allow untagged
+jobs. Then run:
+
+```bash
+./scripts/install_gitlab_runner.sh
+```
+
+Enter the runner authentication token (`glrt-...`) when prompted. The script stores it
+in a Kubernetes Secret and installs the official GitLab Runner Helm chart. It does not
+write the token to the repository or a Helm values file. For a self-managed GitLab
+instance, set `GITLAB_URL` before running the script.
+
 ## Deployment options
 
 1. **Kubeflow:** Full Kubeflow deployment with all components.
