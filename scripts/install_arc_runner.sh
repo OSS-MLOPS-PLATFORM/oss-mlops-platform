@@ -4,12 +4,15 @@ set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPOSITORY_ROOT=$(cd "$SCRIPT_DIR/.." && pwd)
+GITHUB_CONFIG_URL_ENV="${GITHUB_CONFIG_URL:-}"
 
 if [[ -f "$REPOSITORY_ROOT/.platform/.config" ]]; then
   source "$REPOSITORY_ROOT/.platform/.config"
 else
   source "$REPOSITORY_ROOT/config.env"
 fi
+
+GITHUB_CONFIG_URL="${GITHUB_CONFIG_URL_ENV:-${GITHUB_CONFIG_URL:-}}"
 
 : "${GITHUB_CONFIG_URL:?GITHUB_CONFIG_URL must be set}"
 : "${GITHUB_PAT:?Set GITHUB_PAT in the environment or pass it through setup.sh}"

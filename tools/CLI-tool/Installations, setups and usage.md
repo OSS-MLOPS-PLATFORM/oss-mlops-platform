@@ -529,7 +529,20 @@ Before installing ARC:
 
    The value in `config.env` currently points to the platform repository; change it if your working repository is elsewhere. You can also override it for one installation by running `GITHUB_CONFIG_URL="https://github.com/<OWNER>/<WORKING_REPOSITORY>" ./setup.sh`.
 3. Have a GitHub **classic personal access token (PAT)** ready with the required access to manage runners for that repository or organization. The setup prompts for it without echoing it and does not save the token in the configuration file. Do not commit or share the token.
-4. Run `./setup.sh` from the platform repository root. Choose the desired platform deployment and answer **yes** to **“Install the in-cluster GitHub Actions runner (ARC)?”**. Enter the PAT when prompted. The setup installs Helm if needed and installs ARC after the Kubernetes platform.
+4. Choose one of these installation methods:
+
+   - **During a fresh platform installation (recommended):** Run `./setup.sh` from the platform repository root. Choose the desired platform deployment and answer **yes** to **“Install the in-cluster GitHub Actions runner (ARC)?”**. Enter the PAT when prompted. The setup installs Helm if needed and installs ARC after the Kubernetes platform.
+   - **On an existing cluster:** Make sure `kubectl` is connected to the cluster and Helm is installed, then run the dedicated installer from the platform repository root. It prompts for the PAT without echoing it:
+
+     ```bash
+     read -s -p "GitHub classic PAT: " GITHUB_PAT
+     echo
+     export GITHUB_PAT
+     GITHUB_CONFIG_URL="https://github.com/<OWNER>/<WORKING_REPOSITORY>" ./scripts/install_arc_runner.sh
+     unset GITHUB_PAT
+     ```
+
+     The installer reads the ARC scale-set settings from `.platform/.config` when present, otherwise from `config.env`. The `GITHUB_CONFIG_URL` environment value shown above overrides the configured URL for this invocation. The PAT is passed to Kubernetes as a Secret and is not written to either configuration file.
 
 The default runner scale set name is `arc-mlops`, matching the generated development workflows. To use a different name, update `ARC_RUNNER_SCALE_SET_NAME` in `config.env` and set the same value in the working repository's development workflows (`runs-on`).
 
